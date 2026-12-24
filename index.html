@@ -6,6 +6,36 @@
   <title>KAI TỒ BF – Christmas Edition</title>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/christmas.css" />
+  <style>
+    .brand { display: inline-flex; align-items: center; gap: 8px; }
+    .brand-logo {
+      height: 40px; width: auto; max-width: 140px;
+      object-fit: contain; border-radius: 8px; display: block;
+    }
+    .welcome-logo {
+      height: 68px; width: auto; max-width: 240px;
+      object-fit: contain; border-radius: 12px; margin: 0 auto 10px; display: block;
+    }
+    .hero-banner.has-bg {
+      position: relative; overflow: hidden; min-height: 250px;
+      background:
+        linear-gradient(90deg, rgba(15, 23, 42, 0.78) 0%, rgba(20, 83, 45, 0.58) 52%, rgba(180, 26, 29, 0.58) 100%),
+        url('https://i.postimg.cc/C58GHX5S/image.png') center / cover no-repeat;
+    }
+    .hero-banner.has-bg > * { position: relative; z-index: 1; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--snow-bg); font-weight: 700; cursor: pointer; font-size: 0.85rem;
+    }
+    .tab-btn.active { background: var(--noel-red); color: #fff; border-color: var(--noel-red); }
+    .stat-box {
+      background: var(--snow-bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; display: grid; gap: 4px;
+    }
+    .stat-box b { color: var(--noel-red); font-size: 1.25rem; }
+    .list-stack { display: grid; gap: 8px; max-height: 300px; overflow: auto; }
+  </style>
 </head>
 <body>
   <canvas id="snowCanvas"></canvas>
@@ -13,6 +43,7 @@
   <!-- Màn hình chào mừng (chỉ hiện 1 lần) -->
   <div id="welcomeOverlay" class="welcome-overlay hidden">
     <div class="welcome-box">
+      <img class="welcome-logo" src="https://i.postimg.cc/hv2C6HgX/Nang-luong-bang-xanh-KAI-TO-BF.gif" alt="Logo KAI TỒ BF" />
       <h2>🎄 CHÀO MỪNG BẠN ĐẾN VỚI KAI TỒ BF 🎄</h2>
       <p>Giáng Sinh đã đến rồi! Chúc bạn có những phút giây mua sắm vui vẻ và tìm được tài khoản Blox Fruits ưng ý nhất tại KAI TỒ BF.</p>
       <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;">
@@ -24,7 +55,10 @@
 
   <header class="header">
     <div class="container header-inner">
-      <a class="brand" href="index.html">🎄 KAI TỒ BF</a>
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="https://i.postimg.cc/hv2C6HgX/Nang-luong-bang-xanh-KAI-TO-BF.gif" alt="KAI TỒ BF" />
+        <span>KAI TỒ BF</span>
+      </a>
       <nav class="nav">
         <a href="#accountsSection">Acc Blox Fruits</a>
         <a href="#categoriesSection">Danh mục</a>
@@ -44,7 +78,7 @@
 
   <main class="container">
     <section class="hero">
-      <div class="hero-banner">
+      <div class="hero-banner has-bg">
         <div><span class="gold">✦ CHRISTMAS SNOW EDITION</span></div>
         <h1>SHOP ACC BLOX FRUITS <span class="gold">KAI TỒ BF</span></h1>
         <p>Giao dịch tự động qua số dư tài khoản, chống mua trùng, đồng bộ trực tiếp Google Sheets.</p>
@@ -86,7 +120,7 @@
     </div>
   </footer>
 
-  <!-- Modal Auth / Deposit / Orders -->
+  <!-- Modal Auth / Deposit / Orders / Profile -->
   <div id="modalBackdrop" class="modal-backdrop">
     <div id="modalBox" class="modal"></div>
   </div>
@@ -98,7 +132,7 @@
   <script>
     (async function () {
       const { apiGet, apiPost, getToken } = window.KaitoAPI;
-      const { refreshUser, login, register, logout, getCurrentUser } = window.KaitoAuth;
+      const { refreshUser, login, register, logout, changePassword, getCurrentUser } = window.KaitoAuth;
       let state = { accounts: [], categories: [], topup: [], showReward: false };
 
       function toast(msg) {
@@ -111,6 +145,12 @@
 
       function fmtMoney(n) {
         return Number(n || 0).toLocaleString('vi-VN') + 'đ';
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString('vi-VN');
       }
 
       function openModal(html) {
@@ -174,10 +214,12 @@
         } else {
           area.innerHTML = `
             <span class="balance-pill">${u.username} · ${fmtMoney(u.balance)}</span>
+            <button id="btnOpenProfile" class="btn btn-outline">Cá nhân</button>
             <button id="btnOpenDeposit" class="btn btn-green">Nạp tiền</button>
             <button id="btnHeroHistory" class="btn btn-outline">Đơn hàng</button>
             <button id="btnLogout" class="btn btn-outline">Thoát</button>
           `;
+          document.getElementById('btnOpenProfile').onclick = () => showProfileModal('overview');
           document.getElementById('btnLogout').onclick = async () => {
             await logout(); renderAuthBar(); toast('Đã đăng xuất.');
           };
@@ -241,6 +283,95 @@
         };
       }
 
+      async function showProfileModal(initialTab = 'overview') {
+        if (!getToken()) return showLoginModal();
+        const me = (await refreshUser()) || getCurrentUser();
+        renderAuthBar();
+        if (!me) return showLoginModal();
+
+        openModal(`
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;">Tài khoản cá nhân</h3>
+            <button id="btnCloseProfile" class="btn btn-outline" style="padding:4px 10px;">Đóng</button>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn ${initialTab === 'overview' ? 'active' : ''}" data-tab="overview">Số dư</button>
+            <button class="tab-btn ${initialTab === 'deposits' ? 'active' : ''}" data-tab="deposits">Lịch sử nạp</button>
+            <button class="tab-btn ${initialTab === 'password' ? 'active' : ''}" data-tab="password">Đổi mật khẩu</button>
+          </div>
+          <div id="profileTabContent"></div>
+        `);
+
+        document.getElementById('btnCloseProfile').onclick = closeModal;
+
+        async function loadTab(tab) {
+          document.querySelectorAll('#modalBox .tab-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.tab === tab);
+          });
+          const body = document.getElementById('profileTabContent');
+
+          if (tab === 'overview') {
+            body.innerHTML = `
+              <div class="stat-box">
+                <span class="acc-meta">Tài khoản: <b>${me.username}</b></span>
+                <span class="acc-meta">Email: ${me.email || 'Chưa cập nhật'}</span>
+                <span class="acc-meta">Số dư hiện tại</span>
+                <b>${fmtMoney(me.balance)}</b>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <button id="btnGoDeposit" class="btn btn-green" style="flex:1;">Nạp thêm tiền</button>
+                <button id="btnGoOrders" class="btn btn-outline" style="flex:1;">Đơn hàng</button>
+              </div>
+            `;
+            document.getElementById('btnGoDeposit').onclick = showDepositModal;
+            document.getElementById('btnGoOrders').onclick = showOrdersModal;
+          } else if (tab === 'deposits') {
+            body.innerHTML = '<p class="acc-meta">Đang tải lịch sử nạp...</p>';
+            try {
+              const deps = await apiGet('my_deposits');
+              if (!deps.length) {
+                body.innerHTML = '<p class="acc-meta">Bạn chưa có giao dịch nạp tiền nào.</p>';
+                return;
+              }
+              body.innerHTML = `<div class="list-stack">` + deps.map(d => `
+                <div class="top-item">
+                  <div>
+                    <b>${d.deposit_id}</b> · ${fmtMoney(d.amount)}<br/>
+                    <small class="acc-meta">${d.transfer_note || ''} · ${fmtDate(d.created_at)}</small>
+                  </div>
+                  <span>${d.status}</span>
+                </div>
+              `).join('') + `</div>`;
+            } catch (e) {
+              body.innerHTML = `<p style="color:#B91C1C;">${e.message}</p>`;
+            }
+          } else if (tab === 'password') {
+            body.innerHTML = `
+              <input id="oldPass" type="password" placeholder="Mật khẩu hiện tại" />
+              <input id="newPass" type="password" placeholder="Mật khẩu mới (>= 8 ký tự)" />
+              <input id="confirmPass" type="password" placeholder="Nhập lại mật khẩu mới" />
+              <button id="btnSavePass" class="btn btn-red">Xác nhận đổi mật khẩu</button>
+            `;
+            document.getElementById('btnSavePass').onclick = async () => {
+              const oldP = document.getElementById('oldPass').value;
+              const newP = document.getElementById('newPass').value;
+              const cfP = document.getElementById('confirmPass').value;
+              if (newP !== cfP) return toast('Mật khẩu mới nhập lại không khớp.');
+              try {
+                await changePassword(oldP, newP);
+                toast('Đổi mật khẩu thành công.');
+                closeModal();
+              } catch (e) { toast(e.message); }
+            };
+          }
+        }
+
+        document.querySelectorAll('#modalBox .tab-btn').forEach(btn => {
+          btn.onclick = () => loadTab(btn.dataset.tab);
+        });
+        await loadTab(initialTab);
+      }
+
       async function showOrdersModal() {
         if (!getToken()) return showLoginModal();
         try {
@@ -253,7 +384,7 @@
             } catch (_) {}
             return `<div class="top-item"><div><b>${o.order_id}</b> - ${o.item_title}${credText}</div><span>${o.status}</span></div>`;
           }).join('') : '<p>Chưa có đơn hàng nào.</p>';
-          openModal(`<h3>Đơn hàng của tôi</h3>${rows}`);
+          openModal(`<h3>Đơn hàng của tôi</h3><div class="list-stack">${rows}</div>`);
         } catch (e) { toast(e.message); }
       }
 
