@@ -7,22 +7,132 @@
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/christmas.css" />
   <style>
+    :root {
+      --noel-red: #B91C1C;
+      --noel-red-dark: #8F1416;
+      --pine-green: #14532D;
+      --gold: #D97706;
+      --bg-soft: #F1F5F9;
+      --card: #FFFFFF;
+      --line: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+    }
+
+    body { background: var(--bg-soft); color: var(--text); }
+
+    /* Header kiểu pill sạch như ảnh tham khảo */
+    .header {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    }
+    .header-inner { min-height: 68px; gap: 10px; }
     .brand { display: inline-flex; align-items: center; gap: 8px; }
     .brand-logo {
-      height: 40px; width: auto; max-width: 140px;
-      object-fit: contain; border-radius: 8px; display: block;
+      height: 42px; width: auto; max-width: 148px;
+      object-fit: contain; border-radius: 10px; display: block;
     }
+    .nav { gap: 6px; }
+    .nav a {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 11px; border-radius: 10px;
+      background: #F8FAFC; border: 1px solid var(--line);
+      font-size: 0.82rem; font-weight: 700; white-space: nowrap;
+    }
+    .nav a:hover { border-color: var(--noel-red); color: var(--noel-red); }
+    .nav-dot { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 10px; border-radius: 12px;
+      background: #FFFFFF; border: 1px solid #CBD5E1;
+      cursor: pointer; font-weight: 700; font-size: 0.84rem;
+    }
+    .user-avatar {
+      width: 30px; height: 30px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--noel-red), var(--gold));
+      color: #fff; display: grid; place-items: center; font-size: 0.85rem;
+    }
+    .user-meta { display: flex; flex-direction: column; text-align: left; line-height: 1.15; }
+    .user-balance { color: var(--noel-red); font-size: 0.78rem; }
+
+    /* Banner + TOP NẠP 2 cột */
+    .hero-v2 {
+      display: grid; grid-template-columns: 1.52fr 1fr;
+      gap: 18px; margin: 18px auto 10px; align-items: stretch;
+    }
+    @media (max-width: 960px) { .hero-v2 { grid-template-columns: 1fr; } }
+
+    .banner-shell {
+      background: #FFFFFF; border-radius: 18px; padding: 10px;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+      display: flex; flex-direction: column;
+    }
+    .banner-media {
+      position: relative; flex: 1; min-height: 310px;
+      border-radius: 14px; overflow: hidden;
+      background: #111827 url('https://i.postimg.cc/C58GHX5S/image.png') center / cover no-repeat;
+    }
+    .banner-caption {
+      margin-top: 10px; padding: 10px 14px;
+      border-radius: 12px; background: #F8FAFC; border: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .banner-caption strong { color: var(--pine-green); font-size: 0.95rem; }
+    .banner-caption span { color: var(--muted); font-size: 0.84rem; }
+
+    /* Khung TOP NẠP kiểu ảnh 1 */
+    .top-panel {
+      background: #FFFFFF; border-radius: 18px; overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+      display: flex; flex-direction: column;
+    }
+    .top-header {
+      background: linear-gradient(90deg, var(--noel-red-dark), var(--noel-red));
+      color: #FFFFFF; padding: 13px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .top-header h2 { margin: 0; font-size: 1rem; font-weight: 800; }
+    .top-switch {
+      background: rgba(255,255,255,0.16); color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 8px; padding: 4px 9px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .top-body { padding: 12px; display: grid; gap: 8px; flex: 1; }
+    .rank-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 12px;
+      background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 0.9rem;
+    }
+    .rank-row.r1 { background: #FFFBEB; border-color: #FCD34D; }
+    .rank-row.r2 { background: #F8FAFC; border-color: #CBD5E1; }
+    .rank-row.r3 { background: #FFF7ED; border-color: #FDBA74; }
+    .rank-left { display: flex; align-items: center; gap: 10px; }
+    .rank-badge {
+      width: 24px; height: 24px; border-radius: 999px;
+      display: grid; place-items: center; font-weight: 800; font-size: 0.78rem;
+      background: #E2E8F0; color: #334155;
+    }
+    .rank-row.r1 .rank-badge { background: #F59E0B; color: #fff; }
+    .rank-row.r2 .rank-badge { background: #94A3B8; color: #fff; }
+    .rank-row.r3 .rank-badge { background: #EA580C; color: #fff; }
+    .rank-amount { color: var(--noel-red); font-weight: 800; }
+    .top-cta {
+      margin: 0 12px 12px; width: calc(100% - 24px);
+      border-radius: 10px; padding: 11px; font-size: 0.92rem;
+    }
+
+    /* Welcome */
     .welcome-logo {
       height: 68px; width: auto; max-width: 240px;
       object-fit: contain; border-radius: 12px; margin: 0 auto 10px; display: block;
     }
-    .hero-banner.has-bg {
-      position: relative; overflow: hidden; min-height: 250px;
-      background:
-        linear-gradient(90deg, rgba(15, 23, 42, 0.78) 0%, rgba(20, 83, 45, 0.58) 52%, rgba(180, 26, 29, 0.58) 100%),
-        url('https://i.postimg.cc/C58GHX5S/image.png') center / cover no-repeat;
-    }
-    .hero-banner.has-bg > * { position: relative; z-index: 1; }
+
+    /* Modal Tabs cho Cá nhân */
     .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; flex-wrap: wrap; }
     .tab-btn {
       padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
@@ -57,12 +167,12 @@
     <div class="container header-inner">
       <a class="brand" href="index.html">
         <img class="brand-logo" src="https://i.postimg.cc/hv2C6HgX/Nang-luong-bang-xanh-KAI-TO-BF.gif" alt="KAI TỒ BF" />
-        <span>KAI TỒ BF</span>
       </a>
       <nav class="nav">
-        <a href="#accountsSection">Acc Blox Fruits</a>
-        <a href="#categoriesSection">Danh mục</a>
-        <a href="#footerSection">Liên hệ</a>
+        <a href="index.html"><span class="nav-dot" style="background:#2563EB;"></span>TRANG CHỦ</a>
+        <a href="#accountsSection"><span class="nav-dot" style="background:#16A34A;"></span>ACC BLOX FRUITS</a>
+        <a href="#categoriesSection"><span class="nav-dot" style="background:#EA580C;"></span>DANH MỤC</a>
+        <a href="#footerSection"><span class="nav-dot" style="background:#D97706;"></span>LIÊN HỆ</a>
       </nav>
       <div id="authArea" class="header-actions">
         <button id="btnOpenDeposit" class="btn btn-green">Nạp tiền</button>
@@ -77,25 +187,30 @@
   </div>
 
   <main class="container">
-    <section class="hero">
-      <div class="hero-banner has-bg">
-        <div><span class="gold">✦ CHRISTMAS SNOW EDITION</span></div>
-        <h1>SHOP ACC BLOX FRUITS <span class="gold">KAI TỒ BF</span></h1>
-        <p>Giao dịch tự động qua số dư tài khoản, chống mua trùng, đồng bộ trực tiếp Google Sheets.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <a href="#accountsSection" class="btn btn-red">KHÁM PHÁ SHOP</a>
-          <button id="btnHeroHistory" class="btn btn-outline">ĐƠN HÀNG CỦA TÔI</button>
+    <section class="hero-v2">
+      <div class="banner-shell">
+        <div class="banner-media" role="img" aria-label="Banner KAI TỒ BF"></div>
+        <div class="banner-caption">
+          <div>
+            <strong>🎄 KAI TỒ BF – CHRISTMAS EDITION</strong><br />
+            <span>Giao dịch tự động qua số dư, chống mua trùng, đồng bộ Google Sheets.</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="#accountsSection" class="btn btn-red">Khám phá shop</a>
+            <button id="btnHeroHistory" class="btn btn-outline">Đơn hàng</button>
+          </div>
         </div>
       </div>
 
-      <aside class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong>🏆 TOP NẠP</strong>
-          <button id="btnToggleTopTab" class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;">Phần thưởng</button>
+      <aside class="top-panel">
+        <div class="top-header">
+          <h2 id="topPanelTitle">🏆 TOP Nạp Tháng 12/2026</h2>
+          <button id="btnToggleTopTab" class="top-switch">Phần thưởng</button>
         </div>
-        <ul id="topupList" class="top-list">
-          <li class="top-item">Đang tải dữ liệu...</li>
-        </ul>
+        <div id="topupList" class="top-body">
+          <div class="rank-row">Đang tải dữ liệu...</div>
+        </div>
+        <button id="btnTopDeposit" class="btn btn-red top-cta">🔥 NẠP TIỀN NGAY 🔥</button>
       </aside>
     </section>
 
@@ -182,11 +297,11 @@
       // Snow effect
       const canvas = document.getElementById('snowCanvas');
       const ctx = canvas.getContext('2d');
-      const flakes = Array.from({ length: 32 }, () => ({
+      const flakes = Array.from({ length: 30 }, () => ({
         x: Math.random() * window.innerWidth,
         y: Math.random() * window.innerHeight,
-        r: 1.5 + Math.random() * 2.5,
-        s: 0.6 + Math.random() * 1.2
+        r: 1.5 + Math.random() * 2.4,
+        s: 0.6 + Math.random() * 1.1
       }));
       function drawSnow() {
         if (document.body.classList.contains('snow-off')) return requestAnimationFrame(drawSnow);
@@ -212,11 +327,16 @@
             <button id="btnOpenRegister" class="btn btn-outline">Đăng ký</button>
           `;
         } else {
+          const initial = (u.username || 'K').slice(0, 1).toUpperCase();
           area.innerHTML = `
-            <span class="balance-pill">${u.username} · ${fmtMoney(u.balance)}</span>
-            <button id="btnOpenProfile" class="btn btn-outline">Cá nhân</button>
+            <button id="btnOpenProfile" class="user-chip" title="Trang cá nhân">
+              <span class="user-avatar">${initial}</span>
+              <span class="user-meta">
+                <span>${u.username}</span>
+                <span class="user-balance">${fmtMoney(u.balance)}</span>
+              </span>
+            </button>
             <button id="btnOpenDeposit" class="btn btn-green">Nạp tiền</button>
-            <button id="btnHeroHistory" class="btn btn-outline">Đơn hàng</button>
             <button id="btnLogout" class="btn btn-outline">Thoát</button>
           `;
           document.getElementById('btnOpenProfile').onclick = () => showProfileModal('overview');
@@ -228,6 +348,7 @@
         document.getElementById('btnOpenRegister')?.addEventListener('click', showRegisterModal);
         document.getElementById('btnOpenDeposit')?.addEventListener('click', showDepositModal);
         document.getElementById('btnHeroHistory')?.addEventListener('click', showOrdersModal);
+        document.getElementById('btnTopDeposit')?.addEventListener('click', showDepositModal);
       }
 
       function showLoginModal() {
@@ -334,7 +455,7 @@
                 return;
               }
               body.innerHTML = `<div class="list-stack">` + deps.map(d => `
-                <div class="top-item">
+                <div class="rank-row">
                   <div>
                     <b>${d.deposit_id}</b> · ${fmtMoney(d.amount)}<br/>
                     <small class="acc-meta">${d.transfer_note || ''} · ${fmtDate(d.created_at)}</small>
@@ -382,7 +503,7 @@
               const info = JSON.parse(o.delivery_info || '{}');
               if (info.game_user) credText = `<br/><small>TK: <b>${info.game_user}</b> | MK: <b>${info.game_pass}</b></small>`;
             } catch (_) {}
-            return `<div class="top-item"><div><b>${o.order_id}</b> - ${o.item_title}${credText}</div><span>${o.status}</span></div>`;
+            return `<div class="rank-row"><div><b>${o.order_id}</b> - ${o.item_title}${credText}</div><span>${o.status}</span></div>`;
           }).join('') : '<p>Chưa có đơn hàng nào.</p>';
           openModal(`<h3>Đơn hàng của tôi</h3><div class="list-stack">${rows}</div>`);
         } catch (e) { toast(e.message); }
@@ -390,20 +511,32 @@
 
       function renderTopup() {
         const list = document.getElementById('topupList');
+        const title = document.getElementById('topPanelTitle');
+        title.textContent = state.showReward ? '🎁 Phần Thưởng TOP Nạp' : '🏆 TOP Nạp Tháng 12/2026';
+
         if (!state.topup.length) {
-          list.innerHTML = '<li class="top-item">Chưa có dữ liệu xếp hạng.</li>';
+          list.innerHTML = '<div class="rank-row">Chưa có dữ liệu xếp hạng.</div>';
           return;
         }
-        list.innerHTML = state.topup.slice(0, 5).map(r => `
-          <li class="top-item">
-            <span>#${r.rank} <b>${r.masked_name}</b></span>
-            <span>${state.showReward ? (r.reward_text || '—') : fmtMoney(r.total_amount)}</span>
-          </li>
-        `).join('');
+        list.innerHTML = state.topup.slice(0, 5).map((r, i) => {
+          const cls = i === 0 ? 'r1' : (i === 1 ? 'r2' : (i === 2 ? 'r3' : ''));
+          const rightVal = state.showReward
+            ? (r.reward_text || 'Quà Noel')
+            : '+' + fmtMoney(r.total_amount);
+          return `
+            <div class="rank-row ${cls}">
+              <div class="rank-left">
+                <span class="rank-badge">${r.rank || (i + 1)}</span>
+                <b>${r.masked_name}</b>
+              </div>
+              <span class="rank-amount">${rightVal}</span>
+            </div>
+          `;
+        }).join('');
       }
       document.getElementById('btnToggleTopTab').onclick = () => {
         state.showReward = !state.showReward;
-        document.getElementById('btnToggleTopTab').textContent = state.showReward ? 'TOP NẠP' : 'Phần thưởng';
+        document.getElementById('btnToggleTopTab').textContent = state.showReward ? 'TOP Nạp' : 'Phần thưởng';
         renderTopup();
       };
 
