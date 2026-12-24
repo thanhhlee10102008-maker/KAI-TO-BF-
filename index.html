@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAI TỒ BF – Christmas Edition</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/christmas.css" />
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- Màn hình chào mừng (chỉ hiện 1 lần) -->
+  <div id="welcomeOverlay" class="welcome-overlay hidden">
+    <div class="welcome-box">
+      <h2>🎄 CHÀO MỪNG BẠN ĐẾN VỚI KAI TỒ BF 🎄</h2>
+      <p>Giáng Sinh đã đến rồi! Chúc bạn có những phút giây mua sắm vui vẻ và tìm được tài khoản Blox Fruits ưng ý nhất tại KAI TỒ BF.</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;">
+        <button id="btnStartWelcome" class="btn btn-red">BẮT ĐẦU KHÁM PHÁ</button>
+        <button id="btnCloseWelcome" class="btn btn-outline">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">🎄 KAI TỒ BF</a>
+      <nav class="nav">
+        <a href="#accountsSection">Acc Blox Fruits</a>
+        <a href="#categoriesSection">Danh mục</a>
+        <a href="#footerSection">Liên hệ</a>
+      </nav>
+      <div id="authArea" class="header-actions">
+        <button id="btnOpenDeposit" class="btn btn-green">Nạp tiền</button>
+        <button id="btnOpenLogin" class="btn btn-red">Đăng nhập</button>
+        <button id="btnOpenRegister" class="btn btn-outline">Đăng ký</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="marqueeBar" class="marquee" style="display:none;">
+    <div id="marqueeText" class="marquee-track"></div>
+  </div>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-banner">
+        <div><span class="gold">✦ CHRISTMAS SNOW EDITION</span></div>
+        <h1>SHOP ACC BLOX FRUITS <span class="gold">KAI TỒ BF</span></h1>
+        <p>Giao dịch tự động qua số dư tài khoản, chống mua trùng, đồng bộ trực tiếp Google Sheets.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="#accountsSection" class="btn btn-red">KHÁM PHÁ SHOP</a>
+          <button id="btnHeroHistory" class="btn btn-outline">ĐƠN HÀNG CỦA TÔI</button>
+        </div>
+      </div>
+
+      <aside class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>🏆 TOP NẠP</strong>
+          <button id="btnToggleTopTab" class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;">Phần thưởng</button>
+        </div>
+        <ul id="topupList" class="top-list">
+          <li class="top-item">Đang tải dữ liệu...</li>
+        </ul>
+      </aside>
+    </section>
+
+    <section id="categoriesSection">
+      <div class="section-title"><h2>Danh mục</h2></div>
+      <div id="categoriesGrid" class="grid-4"></div>
+    </section>
+
+    <section id="accountsSection">
+      <div class="section-title">
+        <h2>Acc Blox Fruits</h2>
+        <input id="searchCode" placeholder="Tìm mã acc (VD: BF001)..." style="padding:8px 10px;border:1px solid #CBD5E1;border-radius:8px;" />
+      </div>
+      <div id="accountsGrid" class="grid-4">Đang tải dữ liệu từ Google Sheets...</div>
+    </section>
+  </main>
+
+  <footer id="footerSection" class="footer">
+    <div class="container">
+      <strong>KAI TỒ BF</strong> — Shop tài khoản Blox Fruits – Uy tín – Nhanh chóng – Chuyên nghiệp.
+      <div id="contactLinks" style="margin-top:8px;font-size:0.9rem;"></div>
+    </div>
+  </footer>
+
+  <!-- Modal Auth / Deposit / Orders -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div id="modalBox" class="modal"></div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    (async function () {
+      const { apiGet, apiPost, getToken } = window.KaitoAPI;
+      const { refreshUser, login, register, logout, getCurrentUser } = window.KaitoAuth;
+      let state = { accounts: [], categories: [], topup: [], showReward: false };
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove('show'), 3200);
+      }
+
+      function fmtMoney(n) {
+        return Number(n || 0).toLocaleString('vi-VN') + 'đ';
+      }
+
+      function openModal(html) {
+        const box = document.getElementById('modalBox');
+        box.innerHTML = html;
+        document.getElementById('modalBackdrop').classList.add('open');
+      }
+      function closeModal() {
+        document.getElementById('modalBackdrop').classList.remove('open');
+      }
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
+
+      // Welcome modal
+      const wKey = window.KAITO_CONFIG.STORAGE_WELCOME_KEY;
+      if (!localStorage.getItem(wKey)) {
+        document.getElementById('welcomeOverlay').classList.remove('hidden');
+      }
+      document.getElementById('btnStartWelcome').onclick = () => {
+        localStorage.setItem(wKey, '1');
+        document.getElementById('welcomeOverlay').classList.add('hidden');
+      };
+      document.getElementById('btnCloseWelcome').onclick = () => {
+        localStorage.setItem(wKey, '1');
+        document.getElementById('welcomeOverlay').classList.add('hidden');
+      };
+
+      // Snow effect
+      const canvas = document.getElementById('snowCanvas');
+      const ctx = canvas.getContext('2d');
+      const flakes = Array.from({ length: 32 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1.5 + Math.random() * 2.5,
+        s: 0.6 + Math.random() * 1.2
+      }));
+      function drawSnow() {
+        if (document.body.classList.contains('snow-off')) return requestAnimationFrame(drawSnow);
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        flakes.forEach(f => {
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+          f.y += f.s; if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
+        });
+        requestAnimationFrame(drawSnow);
+      }
+      drawSnow();
+
+      function renderAuthBar() {
+        const u = getCurrentUser();
+        const area = document.getElementById('authArea');
+        if (!u) {
+          area.innerHTML = `
+            <button id="btnOpenDeposit" class="btn btn-green">Nạp tiền</button>
+            <button id="btnOpenLogin" class="btn btn-red">Đăng nhập</button>
+            <button id="btnOpenRegister" class="btn btn-outline">Đăng ký</button>
+          `;
+        } else {
+          area.innerHTML = `
+            <span class="balance-pill">${u.username} · ${fmtMoney(u.balance)}</span>
+            <button id="btnOpenDeposit" class="btn btn-green">Nạp tiền</button>
+            <button id="btnHeroHistory" class="btn btn-outline">Đơn hàng</button>
+            <button id="btnLogout" class="btn btn-outline">Thoát</button>
+          `;
+          document.getElementById('btnLogout').onclick = async () => {
+            await logout(); renderAuthBar(); toast('Đã đăng xuất.');
+          };
+        }
+        document.getElementById('btnOpenLogin')?.addEventListener('click', showLoginModal);
+        document.getElementById('btnOpenRegister')?.addEventListener('click', showRegisterModal);
+        document.getElementById('btnOpenDeposit')?.addEventListener('click', showDepositModal);
+        document.getElementById('btnHeroHistory')?.addEventListener('click', showOrdersModal);
+      }
+
+      function showLoginModal() {
+        openModal(`
+          <h3>Đăng nhập</h3>
+          <input id="loginUser" placeholder="Tên đăng nhập" />
+          <input id="loginPass" type="password" placeholder="Mật khẩu" />
+          <button id="submitLogin" class="btn btn-red">Đăng nhập</button>
+        `);
+        document.getElementById('submitLogin').onclick = async () => {
+          try {
+            await login(document.getElementById('loginUser').value, document.getElementById('loginPass').value);
+            closeModal(); renderAuthBar(); toast('Đăng nhập thành công.');
+          } catch (e) { toast(e.message); }
+        };
+      }
+
+      function showRegisterModal() {
+        openModal(`
+          <h3>Đăng ký</h3>
+          <input id="regUser" placeholder="Username (4-20 ký tự)" />
+          <input id="regEmail" placeholder="Email (tùy chọn)" />
+          <input id="regPass" type="password" placeholder="Mật khẩu (>= 8 ký tự)" />
+          <button id="submitReg" class="btn btn-green">Tạo tài khoản</button>
+        `);
+        document.getElementById('submitReg').onclick = async () => {
+          try {
+            await register(document.getElementById('regUser').value, document.getElementById('regEmail').value, document.getElementById('regPass').value);
+            closeModal(); renderAuthBar(); toast('Đăng ký thành công.');
+          } catch (e) { toast(e.message); }
+        };
+      }
+
+      function showDepositModal() {
+        if (!getToken()) return showLoginModal();
+        openModal(`
+          <h3>Nạp tiền (QR Ngân hàng)</h3>
+          <input id="depAmount" type="number" min="10000" step="10000" placeholder="Số tiền (tối thiểu 10.000đ)" />
+          <button id="submitDep" class="btn btn-green">Tạo mã QR nạp</button>
+          <div id="depResult"></div>
+        `);
+        document.getElementById('submitDep').onclick = async () => {
+          try {
+            const amount = Number(document.getElementById('depAmount').value);
+            const res = await apiPost('create_deposit', { amount });
+            const d = res.data;
+            document.getElementById('depResult').innerHTML = `
+              <p>Mã: <b>${d.deposit_id}</b> · Nội dung: <b>${d.transfer_note}</b></p>
+              ${d.qr_url ? `<img src="${d.qr_url}" style="max-width:240px;width:100%;border-radius:8px;" />` : '<p>Chưa cấu hình ngân hàng trong SETTINGS.</p>'}
+            `;
+            toast('Đã tạo yêu cầu nạp tiền, chờ duyệt.');
+          } catch (e) { toast(e.message); }
+        };
+      }
+
+      async function showOrdersModal() {
+        if (!getToken()) return showLoginModal();
+        try {
+          const orders = await apiGet('my_orders');
+          const rows = orders.length ? orders.map(o => {
+            let credText = '';
+            try {
+              const info = JSON.parse(o.delivery_info || '{}');
+              if (info.game_user) credText = `<br/><small>TK: <b>${info.game_user}</b> | MK: <b>${info.game_pass}</b></small>`;
+            } catch (_) {}
+            return `<div class="top-item"><div><b>${o.order_id}</b> - ${o.item_title}${credText}</div><span>${o.status}</span></div>`;
+          }).join('') : '<p>Chưa có đơn hàng nào.</p>';
+          openModal(`<h3>Đơn hàng của tôi</h3>${rows}`);
+        } catch (e) { toast(e.message); }
+      }
+
+      function renderTopup() {
+        const list = document.getElementById('topupList');
+        if (!state.topup.length) {
+          list.innerHTML = '<li class="top-item">Chưa có dữ liệu xếp hạng.</li>';
+          return;
+        }
+        list.innerHTML = state.topup.slice(0, 5).map(r => `
+          <li class="top-item">
+            <span>#${r.rank} <b>${r.masked_name}</b></span>
+            <span>${state.showReward ? (r.reward_text || '—') : fmtMoney(r.total_amount)}</span>
+          </li>
+        `).join('');
+      }
+      document.getElementById('btnToggleTopTab').onclick = () => {
+        state.showReward = !state.showReward;
+        document.getElementById('btnToggleTopTab').textContent = state.showReward ? 'TOP NẠP' : 'Phần thưởng';
+        renderTopup();
+      };
+
+      function renderAccounts() {
+        const q = (document.getElementById('searchCode').value || '').trim().toLowerCase();
+        const items = state.accounts.filter(a => !q || String(a.code).toLowerCase().includes(q) || String(a.title).toLowerCase().includes(q));
+        const grid = document.getElementById('accountsGrid');
+        if (!items.length) {
+          grid.innerHTML = '<p>Chưa có tài khoản nào trong kho.</p>';
+          return;
+        }
+        grid.innerHTML = items.map(a => {
+          const available = String(a.status) === 'available';
+          return `
+            <article class="acc-card">
+              <img class="acc-thumb" src="${a.image_url || window.KAITO_CONFIG.DEFAULT_IMAGE}" alt="${a.title}" />
+              <div class="acc-body">
+                <div class="acc-meta">Mã: <b>${a.code}</b> · <span class="${available ? 'badge-ok' : 'badge-sold'}">${available ? 'CÒN HÀNG' : 'ĐÃ BÁN'}</span></div>
+                <strong>${a.title}</strong>
+                <div class="acc-meta">Lv: ${a.level || '-'} · Trái: ${a.fruit || '-'} · Race: ${a.race || '-'}</div>
+                <div class="acc-price">${fmtMoney(a.price)}</div>
+                <button class="btn btn-red" data-buy="${a.account_id}" ${available ? '' : 'disabled'}>${available ? 'MUA NGAY' : 'ĐÃ BÁN'}</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-buy]').forEach(btn => {
+          btn.onclick = async () => {
+            if (!getToken()) return showLoginModal();
+            try {
+              const res = await apiPost('buy_account', { account_id: btn.dataset.buy });
+              await refreshUser(); renderAuthBar();
+              const data = await apiGet('public_bootstrap');
+              state.accounts = data.accounts || [];
+              renderAccounts();
+              openModal(`
+                <h3>🎉 Mua thành công (${res.data.order_id})</h3>
+                <p>Mã acc: <b>${res.data.credentials.code}</b></p>
+                <p>Tài khoản: <b>${res.data.credentials.game_user}</b></p>
+                <p>Mật khẩu: <b>${res.data.credentials.game_pass}</b></p>
+              `);
+            } catch (e) { toast(e.message); }
+          };
+        });
+      }
+      document.getElementById('searchCode').addEventListener('input', renderAccounts);
+
+      try {
+        await refreshUser();
+        renderAuthBar();
+        const data = await apiGet('public_bootstrap');
+        const s = data.settings || {};
+        if (String(s.snow_enabled) === 'false') document.body.classList.add('snow-off');
+        if (String(s.marquee_enabled) !== 'false' && s.marquee_text) {
+          document.getElementById('marqueeBar').style.display = 'block';
+          document.getElementById('marqueeText').textContent = s.marquee_text;
+        }
+        state.categories = data.categories || [];
+        state.accounts = data.accounts || [];
+        state.topup = data.topup_ranking || [];
+
+        document.getElementById('categoriesGrid').innerHTML = state.categories.length
+          ? state.categories.map(c => `<div class="card"><strong>${c.name}</strong><div class="acc-meta">${c.slug || ''}</div></div>`).join('')
+          : '<p>Chưa có danh mục (thêm ở trang Admin hoặc sheet CATEGORIES).</p>';
+
+        document.getElementById('contactLinks').textContent =
+          [s.contact_fb && ('FB: ' + s.contact_fb), s.contact_zalo && ('Zalo: ' + s.contact_zalo), s.contact_tiktok && ('TikTok: ' + s.contact_tiktok)]
+            .filter(Boolean).join(' · ');
+
+        renderTopup();
+        renderAccounts();
+      } catch (e) {
+        document.getElementById('accountsGrid').textContent = 'Lỗi kết nối Google Sheets: ' + e.message;
+      }
+    })();
+  </script>
+</body>
+</html>
