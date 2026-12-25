@@ -21,7 +21,6 @@
 
     body { background: var(--bg-soft); color: var(--text); }
 
-    /* Header kiểu pill sạch như ảnh tham khảo */
     .header {
       background: #FFFFFF;
       border-bottom: 1px solid var(--line);
@@ -57,7 +56,6 @@
     .user-meta { display: flex; flex-direction: column; text-align: left; line-height: 1.15; }
     .user-balance { color: var(--noel-red); font-size: 0.78rem; }
 
-    /* Banner + TOP NẠP 2 cột */
     .hero-v2 {
       display: grid; grid-template-columns: 1.52fr 1fr;
       gap: 18px; margin: 18px auto 10px; align-items: stretch;
@@ -73,7 +71,7 @@
     .banner-media {
       position: relative; flex: 1; min-height: 310px;
       border-radius: 14px; overflow: hidden;
-      background: #111827 url('https://i.postimg.cc/h4HWDmqV/image.png') center / cover no-repeat;
+      background: #111827 url('https://i.postimg.cc/C58GHX5S/image.png') center / cover no-repeat;
     }
     .banner-caption {
       margin-top: 10px; padding: 10px 14px;
@@ -84,7 +82,6 @@
     .banner-caption strong { color: var(--pine-green); font-size: 0.95rem; }
     .banner-caption span { color: var(--muted); font-size: 0.84rem; }
 
-    /* Khung TOP NẠP kiểu ảnh 1 */
     .top-panel {
       background: #FFFFFF; border-radius: 18px; overflow: hidden;
       border: 1px solid var(--line);
@@ -126,13 +123,17 @@
       border-radius: 10px; padding: 11px; font-size: 0.92rem;
     }
 
-    /* Welcome */
+    /* Lời chào kèm ảnh mới */
+    .welcome-banner-img {
+      width: 100%; max-height: 210px; object-fit: cover;
+      border-radius: 12px; margin: 0 auto 10px; display: block;
+      border: 1px solid var(--border);
+    }
     .welcome-logo {
-      height: 68px; width: auto; max-width: 240px;
-      object-fit: contain; border-radius: 12px; margin: 0 auto 10px; display: block;
+      height: 54px; width: auto; max-width: 210px;
+      object-fit: contain; border-radius: 10px; margin: 0 auto 6px; display: block;
     }
 
-    /* Modal Tabs cho Cá nhân */
     .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; flex-wrap: wrap; }
     .tab-btn {
       padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
@@ -150,9 +151,10 @@
 <body>
   <canvas id="snowCanvas"></canvas>
 
-  <!-- Màn hình chào mừng (chỉ hiện 1 lần) -->
+  <!-- Màn hình lời chào (chỉ hiện 1 lần) -->
   <div id="welcomeOverlay" class="welcome-overlay hidden">
     <div class="welcome-box">
+      <img class="welcome-banner-img" src="https://i.postimg.cc/WzFhBTp2/image.png" alt="Lời chào KAI TỒ BF" />
       <img class="welcome-logo" src="https://i.postimg.cc/hv2C6HgX/Nang-luong-bang-xanh-KAI-TO-BF.gif" alt="Logo KAI TỒ BF" />
       <h2>🎄 CHÀO MỪNG BẠN ĐẾN VỚI KAI TỒ BF 🎄</h2>
       <p>Giáng Sinh đã đến rồi! Chúc bạn có những phút giây mua sắm vui vẻ và tìm được tài khoản Blox Fruits ưng ý nhất tại KAI TỒ BF.</p>
@@ -235,7 +237,6 @@
     </div>
   </footer>
 
-  <!-- Modal Auth / Deposit / Orders / Profile -->
   <div id="modalBackdrop" class="modal-backdrop">
     <div id="modalBox" class="modal"></div>
   </div>
@@ -280,7 +281,7 @@
         if (e.target.id === 'modalBackdrop') closeModal();
       });
 
-      // Welcome modal
+      // Lời chào (chỉ hiện 1 lần)
       const wKey = window.KAITO_CONFIG.STORAGE_WELCOME_KEY;
       if (!localStorage.getItem(wKey)) {
         document.getElementById('welcomeOverlay').classList.remove('hidden');
@@ -294,7 +295,7 @@
         document.getElementById('welcomeOverlay').classList.add('hidden');
       };
 
-      // Snow effect
+      // Tuyết rơi nhẹ
       const canvas = document.getElementById('snowCanvas');
       const ctx = canvas.getContext('2d');
       const flakes = Array.from({ length: 30 }, () => ({
@@ -385,23 +386,85 @@
       function showDepositModal() {
         if (!getToken()) return showLoginModal();
         openModal(`
-          <h3>Nạp tiền (QR Ngân hàng)</h3>
-          <input id="depAmount" type="number" min="10000" step="10000" placeholder="Số tiền (tối thiểu 10.000đ)" />
-          <button id="submitDep" class="btn btn-green">Tạo mã QR nạp</button>
-          <div id="depResult"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;">Nạp tiền vào KAI TỒ BF</h3>
+            <button id="btnCloseDep" class="btn btn-outline" style="padding:4px 10px;">Đóng</button>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active" data-dtab="bank">QR Ngân hàng</button>
+            <button class="tab-btn" data-dtab="card">Nạp thẻ cào</button>
+          </div>
+          <div id="depTabBody"></div>
         `);
-        document.getElementById('submitDep').onclick = async () => {
-          try {
-            const amount = Number(document.getElementById('depAmount').value);
-            const res = await apiPost('create_deposit', { amount });
-            const d = res.data;
-            document.getElementById('depResult').innerHTML = `
-              <p>Mã: <b>${d.deposit_id}</b> · Nội dung: <b>${d.transfer_note}</b></p>
-              ${d.qr_url ? `<img src="${d.qr_url}" style="max-width:240px;width:100%;border-radius:8px;" />` : '<p>Chưa cấu hình ngân hàng trong SETTINGS.</p>'}
+        document.getElementById('btnCloseDep').onclick = closeModal;
+
+        function renderDepTab(tab) {
+          document.querySelectorAll('#modalBox .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.dtab === tab));
+          const body = document.getElementById('depTabBody');
+
+          if (tab === 'bank') {
+            body.innerHTML = `
+              <input id="depAmount" type="number" min="10000" step="10000" placeholder="Số tiền (tối thiểu 10.000đ)" />
+              <button id="submitDep" class="btn btn-green">Tạo mã QR nạp</button>
+              <div id="depResult"></div>
             `;
-            toast('Đã tạo yêu cầu nạp tiền, chờ duyệt.');
-          } catch (e) { toast(e.message); }
-        };
+            document.getElementById('submitDep').onclick = async () => {
+              try {
+                const amount = Number(document.getElementById('depAmount').value);
+                const res = await apiPost('create_deposit', { amount });
+                const d = res.data;
+                document.getElementById('depResult').innerHTML = `
+                  <p>Mã: <b>${d.deposit_id}</b> · Nội dung: <b>${d.transfer_note}</b></p>
+                  ${d.qr_url
+                    ? `<img src="${d.qr_url}" style="max-width:240px;width:100%;border-radius:8px;" />`
+                    : '<p class="acc-meta">Chưa cấu hình ngân hàng trong SETTINGS.</p>'}
+                `;
+                toast('Đã tạo yêu cầu nạp tiền, chờ duyệt.');
+              } catch (e) { toast(e.message); }
+            };
+          } else {
+            body.innerHTML = `
+              <select id="cardTelco">
+                <option value="VIETTEL">Viettel</option>
+                <option value="MOBIFONE">Mobifone</option>
+                <option value="VINAPHONE">Vinaphone</option>
+                <option value="ZING">Zing</option>
+                <option value="GARENA">Garena</option>
+              </select>
+              <select id="cardDenom">
+                <option value="10000">10.000đ</option>
+                <option value="20000">20.000đ</option>
+                <option value="50000">50.000đ</option>
+                <option value="100000">100.000đ</option>
+                <option value="200000">200.000đ</option>
+                <option value="500000">500.000đ</option>
+              </select>
+              <input id="cardSerial" placeholder="Số Serial thẻ" />
+              <input id="cardPin" placeholder="Mã thẻ (PIN)" />
+              <button id="submitCard" class="btn btn-red">Gửi thẻ nạp</button>
+              <div id="cardResult"></div>
+            `;
+            document.getElementById('submitCard').onclick = async () => {
+              try {
+                const res = await apiPost('create_card_deposit', {
+                  telco: document.getElementById('cardTelco').value,
+                  denomination: Number(document.getElementById('cardDenom').value),
+                  serial: document.getElementById('cardSerial').value.trim(),
+                  pin: document.getElementById('cardPin').value.trim()
+                });
+                document.getElementById('cardResult').innerHTML = `
+                  <p>Mã thẻ: <b>${res.data.card_id}</b> · Trạng thái: <b>${res.data.status}</b></p>
+                `;
+                toast(res.data.message || 'Đã gửi thẻ nạp.');
+              } catch (e) { toast(e.message); }
+            };
+          }
+        }
+
+        document.querySelectorAll('#modalBox .tab-btn').forEach(btn => {
+          btn.onclick = () => renderDepTab(btn.dataset.dtab);
+        });
+        renderDepTab('bank');
       }
 
       async function showProfileModal(initialTab = 'overview') {
@@ -418,17 +481,15 @@
           <div class="tabs">
             <button class="tab-btn ${initialTab === 'overview' ? 'active' : ''}" data-tab="overview">Số dư</button>
             <button class="tab-btn ${initialTab === 'deposits' ? 'active' : ''}" data-tab="deposits">Lịch sử nạp</button>
+            <button class="tab-btn ${initialTab === 'cards' ? 'active' : ''}" data-tab="cards">Lịch sử thẻ</button>
             <button class="tab-btn ${initialTab === 'password' ? 'active' : ''}" data-tab="password">Đổi mật khẩu</button>
           </div>
           <div id="profileTabContent"></div>
         `);
-
         document.getElementById('btnCloseProfile').onclick = closeModal;
 
         async function loadTab(tab) {
-          document.querySelectorAll('#modalBox .tab-btn').forEach(b => {
-            b.classList.toggle('active', b.dataset.tab === tab);
-          });
+          document.querySelectorAll('#modalBox .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
           const body = document.getElementById('profileTabContent');
 
           if (tab === 'overview') {
@@ -450,22 +511,28 @@
             body.innerHTML = '<p class="acc-meta">Đang tải lịch sử nạp...</p>';
             try {
               const deps = await apiGet('my_deposits');
-              if (!deps.length) {
-                body.innerHTML = '<p class="acc-meta">Bạn chưa có giao dịch nạp tiền nào.</p>';
-                return;
-              }
-              body.innerHTML = `<div class="list-stack">` + deps.map(d => `
-                <div class="rank-row">
-                  <div>
-                    <b>${d.deposit_id}</b> · ${fmtMoney(d.amount)}<br/>
-                    <small class="acc-meta">${d.transfer_note || ''} · ${fmtDate(d.created_at)}</small>
-                  </div>
-                  <span>${d.status}</span>
-                </div>
-              `).join('') + `</div>`;
-            } catch (e) {
-              body.innerHTML = `<p style="color:#B91C1C;">${e.message}</p>`;
-            }
+              body.innerHTML = deps.length
+                ? `<div class="list-stack">` + deps.map(d => `
+                    <div class="rank-row">
+                      <div><b>${d.deposit_id}</b> · ${fmtMoney(d.amount)}<br/><small class="acc-meta">${d.transfer_note || ''} · ${fmtDate(d.created_at)}</small></div>
+                      <span>${d.status}</span>
+                    </div>
+                  `).join('') + `</div>`
+                : '<p class="acc-meta">Bạn chưa có giao dịch nạp ngân hàng nào.</p>';
+            } catch (e) { body.innerHTML = `<p style="color:#B91C1C;">${e.message}</p>`; }
+          } else if (tab === 'cards') {
+            body.innerHTML = '<p class="acc-meta">Đang tải lịch sử thẻ...</p>';
+            try {
+              const cards = await apiGet('my_card_deposits');
+              body.innerHTML = cards.length
+                ? `<div class="list-stack">` + cards.map(c => `
+                    <div class="rank-row">
+                      <div><b>${c.telco}</b> · ${fmtMoney(c.denomination)}<br/><small class="acc-meta">Serial: ${c.serial_masked} · Nhận: ${fmtMoney(c.credited_amount)}</small></div>
+                      <span>${c.status}</span>
+                    </div>
+                  `).join('') + `</div>`
+                : '<p class="acc-meta">Bạn chưa có giao dịch nạp thẻ nào.</p>';
+            } catch (e) { body.innerHTML = `<p style="color:#B91C1C;">${e.message}</p>`; }
           } else if (tab === 'password') {
             body.innerHTML = `
               <input id="oldPass" type="password" placeholder="Mật khẩu hiện tại" />
@@ -511,27 +578,15 @@
 
       function renderTopup() {
         const list = document.getElementById('topupList');
-        const title = document.getElementById('topPanelTitle');
-        title.textContent = state.showReward ? '🎁 Phần Thưởng TOP Nạp' : '🏆 TOP Nạp Tháng 12/2026';
-
+        document.getElementById('topPanelTitle').textContent = state.showReward ? '🎁 Phần Thưởng TOP Nạp' : '🏆 TOP Nạp Tháng 12/2026';
         if (!state.topup.length) {
           list.innerHTML = '<div class="rank-row">Chưa có dữ liệu xếp hạng.</div>';
           return;
         }
         list.innerHTML = state.topup.slice(0, 5).map((r, i) => {
           const cls = i === 0 ? 'r1' : (i === 1 ? 'r2' : (i === 2 ? 'r3' : ''));
-          const rightVal = state.showReward
-            ? (r.reward_text || 'Quà Noel')
-            : '+' + fmtMoney(r.total_amount);
-          return `
-            <div class="rank-row ${cls}">
-              <div class="rank-left">
-                <span class="rank-badge">${r.rank || (i + 1)}</span>
-                <b>${r.masked_name}</b>
-              </div>
-              <span class="rank-amount">${rightVal}</span>
-            </div>
-          `;
+          const rightVal = state.showReward ? (r.reward_text || 'Quà Noel') : '+' + fmtMoney(r.total_amount);
+          return `<div class="rank-row ${cls}"><div class="rank-left"><span class="rank-badge">${r.rank || (i + 1)}</span><b>${r.masked_name}</b></div><span class="rank-amount">${rightVal}</span></div>`;
         }).join('');
       }
       document.getElementById('btnToggleTopTab').onclick = () => {
